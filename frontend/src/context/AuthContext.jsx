@@ -1,0 +1,76 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
+
+const AuthContext = createContext(null)
+const STORAGE_KEY = 'doubtly_auth'
+
+const seedUsers = [
+  { id: 'u1', name: 'Aarav Sharma', email: 'aarav@doubtly.com', password: 'password123', points: 42, role: 'student', avatar: 'A' },
+  { id: 'u2', name: 'Maya Patel', email: 'maya@doubtly.com', password: 'password123', points: 68, role: 'student', avatar: 'M' },
+  { id: 'u3', name: 'Rohan Das', email: 'rohan@doubtly.com', password: 'password123', points: 25, role: 'student', avatar: 'R' },
+]
+
+function loadUsers() {
+  const raw = localStorage.getItem('doubtly_users')
+  if (!raw) {
+    localStorage.setItem('doubtly_users', JSON.stringify(seedUsers))
+    return seedUsers
+  }
+  try { return JSON.parse(raw) } catch { return seedUsers }
+}
+
+function saveUsers(users) {
+  localStorage.setItem('doubtly_users', JSON.stringify(users))
+}
+
+export function AuthProvider({ children }) {
+  const [users, setUsers] = useState(loadUsers)
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) } catch { return null }
+  })
+
+  useEffect(() => { saveUsers(users) }, [users])
+  useEffect(() => {
+    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+    else localStorage.removeItem(STORAGE_KEY)
+  }, [user])
+
+  const value = useMemo(() => ({
+    user,
+    users,
+    isGuest: !user,
+    login: async ({ email, password }) => {
+      const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password)
+      if (!found) throw new Error('Incorrect email or password. Try again or create an account.')
+      const safe = { ...found }
+      delete safe.password
+      setUser(safe)
+      return safe
+    },
+    register: async ({ name, email, password }) => {
+      if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+        throw new Error('An account with this email already exists. Try signing in.')
+      }
+      const newUser = { id: `u${Date.now()}`, name, email, password, points: 0, role: 'student', avatar: name.trim().charAt(0).toUpperCase() || 'U' }
+      setUsers((prev) => [...prev, newUser])
+      const safe = { ...newUser }
+      delete safe.password
+      setUser(safe)
+      return safe
+    },
+    logout: () => setUser(null),
+    continueAsGuest: () => setUser(null),
+    addPoints: (userId, delta) => {
+      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, points: (u.points || 0) + delta } : u)))
+      setUser((prev) => (prev && prev.id === userId ? { ...prev, points: (prev.points || 0) + delta } : prev))
+    },
+    getUserById: (id) => users.find((u) => u.id === id),
+  }), [user, users])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
+  return ctx
+}
