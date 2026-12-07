@@ -33,12 +33,22 @@ function saveUsers(users) { localStorage.setItem('doubtly_users', JSON.stringify
 async function apiAuth(path, body) {
   try {
     const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.message || 'Request failed')
+    const text = await res.text()
+    let data = null
+    try { data = text ? JSON.parse(text) : null } catch { data = null }
+
+    if (!res.ok) {
+      // If backend returned a real JSON error (e.g. wrong password), surface it.
+      if (data?.message) throw new Error(data.message)
+      // Non-JSON/empty error (backend down/proxy error) -> fallback to demo.
+      return null
+    }
+
     return data
   } catch (e) {
-    if (e.message && !e.message.includes('fetch') && !e.message.includes('Network')) throw e
-    return null // backend unavailable -> fallback to demo
+    // Network / backend unavailable -> fallback to demo mode
+    if (e?.name === 'TypeError' || /fetch|network|failed to fetch|unexpected end|json/i.test(e?.message || '')) return null
+    throw e
   }
 }
 
