@@ -274,6 +274,18 @@ export default function DoubtDetail() {
     try { markBestAnswer(doubt.id, answerId); setNotice('Best answer updated. The selected answer earns +5 points.') } catch (err) { setError(err.message) }
   }
 
+  function reportDoubt() {
+    setError(''); setNotice('')
+    if (!user) { setError('Please sign in to report a doubt.'); return }
+    const reason = window.prompt('Why are you reporting this doubt? (spam, inappropriate, duplicate, etc.)')
+    if (!reason) return
+    const raw = localStorage.getItem('doubtly_reports')
+    const reports = raw ? JSON.parse(raw) : []
+    reports.unshift({ id: `r${Date.now()}`, type: 'doubt', targetId: doubt.id, targetTitle: doubt.title, reason: reason.trim(), reporterId: user.id, reporterName: user.name, status: 'open', createdAt: new Date().toISOString() })
+    localStorage.setItem('doubtly_reports', JSON.stringify(reports))
+    setNotice('Report submitted. A moderator will review it.')
+  }
+
   return (
     <div>
       <Link to="/questions" className="back-link">← Back to doubts</Link>
@@ -288,9 +300,15 @@ export default function DoubtDetail() {
         <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px, 4vw, 38px)', lineHeight: 1.15, fontWeight: 900, letterSpacing: '-0.02em', marginBottom: 14 }}>{doubt.title}</h1>
         <p style={{ color: '#334155', fontSize: 16, whiteSpace: 'pre-wrap', marginBottom: 20 }}>{doubt.body}</p>
 
-        {doubt.image && (
+        {(doubt.attachment?.url || doubt.image) && (
           <div style={{ marginBottom: 20 }}>
-            <img src={doubt.image} alt="Attachment for this doubt" style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 16, border: '2px solid #c7d2fe' }} />
+            {doubt.attachment?.type === 'video' ? (
+              <video src={doubt.attachment.url} controls style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 16, border: '2px solid #c7d2fe' }} />
+            ) : doubt.attachment?.type === 'pdf' ? (
+              <a className="btn btn-secondary btn-sm" href={doubt.attachment.url} target="_blank" rel="noreferrer">Open attached PDF ({doubt.attachment.name || 'document'})</a>
+            ) : (
+              <img src={doubt.attachment?.url || doubt.image} alt="Attachment for this doubt" style={{ maxWidth: '100%', maxHeight: 420, borderRadius: 16, border: '2px solid #c7d2fe' }} />
+            )}
           </div>
         )}
 
@@ -302,6 +320,7 @@ export default function DoubtDetail() {
           <div className="stats">
             <span className="stat">{answers.length} answers</span>
             <span className="stat">{doubt.views || 0} views</span>
+            {user && <button type="button" className="btn btn-ghost btn-sm" onClick={reportDoubt}>Report</button>}
           </div>
         </div>
 

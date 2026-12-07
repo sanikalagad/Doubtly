@@ -31,6 +31,9 @@ export default function AppLayout() {
             <NavLink to="/study-groups" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Groups</NavLink>
             <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Leaderboard</NavLink>
             <NavLink to="/rewards" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Rewards</NavLink>
+            {(user?.role === 'moderator' || user?.role === 'admin') && <NavLink to="/moderation" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Moderation</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Admin</NavLink>}
+            {(user?.role === 'finance_admin' || user?.role === 'admin') && <NavLink to="/rewards/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Finance</NavLink>}
           </nav>
           <div className="nav-actions">
             {user ? (

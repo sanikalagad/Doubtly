@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react'
+import React, { useId, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../context/DataContext.jsx'
@@ -7,31 +7,45 @@ const subjects = ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'Computer Sc
 
 export default function AskDoubt() {
   const { user } = useAuth()
-  const { addDoubt } = useData()
+  const { addDoubt, doubts } = useData()
   const navigate = useNavigate()
   const titleId = useId()
   const bodyId = useId()
   const subjectId = useId()
   const tagsId = useId()
-  const imageId = useId()
+  const fileId = useId()
 
-  const [form, setForm] = useState({ title: '', body: '', subject: 'Mathematics', tags: '', image: '' })
+  const [form, setForm] = useState({ title: '', body: '', subject: 'Mathematics', tags: '' })
+  const [attachment, setAttachment] = useState(null) // {type,name,url}
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
-  const [preview, setPreview] = useState('')
 
   function set(field, value) {
     setForm((p) => ({ ...p, [field]: value }))
     if (errors[field]) setErrors((p) => ({ ...p, [field]: '' }))
   }
 
-  function onImage(e) {
+  const duplicates = useMemo(() => {
+    const q = form.title.trim().toLowerCase()
+    if (q.length < 8) return []
+    return doubts.filter((d) => d.title.toLowerCase().includes(q) || q.includes(d.title.toLowerCase().slice(0, 20))).slice(0, 3)
+  }, [form.title, doubts])
+
+  function onFile(e) {
     const file = e.target.files?.[0]
     if (!file) return
-    if (!file.type.startsWith('image/')) { setErrors((p) => ({ ...p, image: 'Please choose an image file (PNG, JPG, etc.).' })); return }
-    if (file.size > 1.5 * 1024 * 1024) { setErrors((p) => ({ ...p, image: 'Image is too large. Please use an image under 1.5 MB.' })); return }
+    const isImage = file.type.startsWith('image/')
+    const isVideo = file.type.startsWith('video/')
+    const isPdf = file.type === 'application/pdf'
+    if (!isImage && !isVideo && !isPdf) { setErrors((p) => ({ ...p, attachment: 'Please choose an image, video, or PDF file.' })); return }
+    const max = isVideo ? 5 * 1024 * 1024 : 1.5 * 1024 * 1024
+    if (file.size > max) { setErrors((p) => ({ ...p, attachment: `File is too large. Max ${isVideo ? '5 MB' : '1.5 MB'} for ${isVideo ? 'videos' : 'images/PDFs'}.` })); return }
     const reader = new FileReader()
-    reader.onload = () => { set('image', String(reader.result)); setPreview(String(reader.result)) }
+    reader.onload = () => {
+      const type = isImage ? 'image' : isVideo ? 'video' : 'pdf'
+      setAttachment({ type, name: file.name, url: String(reader.result) })
+      setErrors((p) => ({ ...p, attachment: '' }))
+    }
     reader.readAsDataURL(file)
   }
 
@@ -56,7 +70,8 @@ export default function AskDoubt() {
       body: form.body.trim(),
       subject: form.subject,
       tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 5),
-      image: form.image,
+      image: attachment?.type === 'image' ? attachment.url : '',
+      attachment,
     })
     navigate(`/questions/${doubt.id}`)
   }
@@ -80,6 +95,14 @@ export default function AskDoubt() {
             <label htmlFor={titleId}>Doubt title</label>
             <input id={titleId} className="input" type="text" placeholder="e.g. How do I solve quadratic equations by factoring?" value={form.title} onChange={(e) => set('title', e.target.value)} aria-invalid={Boolean(errors.title)} aria-describedby={errors.title ? `${titleId}-err` : undefined} />
             {errors.title ? <p className="field-error" id={`${titleId}-err`}>{errors.title}</p> : <p className="field-hint">Write a short, clear question.</p>}
+            {duplicates.length > 0 && (
+              <div className="notice notice-info" style={{ marginTop: 10 }}>
+                <strong>Possible duplicate doubts:</strong>
+                <ul style={{ marginTop: 8, paddingLeft: 18 }}>
+                  {duplicates.map((d) => <li key={d.id}><Link to={`/questions/${d.id}`}>{d.title}</Link></li>)}
+                </ul>
+              </div>
+            )}
           </div>
 
           <div className="field">
@@ -103,14 +126,16 @@ export default function AskDoubt() {
           </div>
 
           <div className="field">
-            <label htmlFor={imageId}>Add an image (optional)</label>
-            <input id={imageId} className="input" type="file" accept="image/*" onChange={onImage} style={{ paddingTop: 10 }} />
-            <p className="field-hint">Useful for diagrams, handwritten steps, or screenshots. Max 1.5 MB.</p>
-            {errors.image && <p className="field-error">{errors.image}</p>}
-            {preview && (
+            <label htmlFor={fileId}>Attach image, video, or PDF (optional)</label>
+            <input id={fileId} className="input" type="file" accept="image/*,video/*,application/pdf" onChange={onFile} style={{ paddingTop: 10 }} />
+            <p className="field-hint">Supports image, video, or PDF. Keep files small for demo mode (image/PDF up to 1.5 MB, video up to 5 MB).</p>
+            {errors.attachment && <p className="field-error">{errors.attachment}</p>}
+            {attachment && (
               <div style={{ marginTop: 12 }}>
-                <img src={preview} alt="Selected doubt attachment preview" style={{ maxHeight: 240, borderRadius: 14, border: '2px solid #c7d2fe' }} />
-                <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={() => { set('image', ''); setPreview('') }}>Remove image</button>
+                {attachment.type === 'image' && <img src={attachment.url} alt="Selected attachment preview" style={{ maxHeight: 240, borderRadius: 14, border: '2px solid #c7d2fe' }} />}
+                {attachment.type === 'video' && <video src={attachment.url} controls style={{ maxHeight: 240, width: '100%', borderRadius: 14, border: '2px solid #c7d2fe' }} />}
+                {attachment.type === 'pdf' && <div className="notice notice-info">PDF attached: <strong>{attachment.name}</strong></div>}
+                <button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 8 }} onClick={() => setAttachment(null)}>Remove attachment</button>
               </div>
             )}
           </div>
@@ -127,8 +152,8 @@ export default function AskDoubt() {
             <ul style={{ display: 'flex', flexDirection: 'column', gap: 12, color: 'var(--color-muted)', fontSize: 14 }}>
               <li><strong style={{ color: '#312e81' }}>Be specific.</strong> “How do I factor x² - 5x + 6?” is better than “Help with math”.</li>
               <li><strong style={{ color: '#312e81' }}>Show your attempt.</strong> People can spot the exact mistake.</li>
-              <li><strong style={{ color: '#312e81' }}>Add an image.</strong> A photo of the problem saves time.</li>
-              <li><strong style={{ color: '#312e81' }}>Pick the right subject.</strong> It helps the right students find it.</li>
+              <li><strong style={{ color: '#312e81' }}>Add an attachment.</strong> A photo, video, or PDF saves time.</li>
+              <li><strong style={{ color: '#312e81' }}>Check duplicates.</strong> If a similar doubt exists, open it first.</li>
             </ul>
           </div>
           {!user && (

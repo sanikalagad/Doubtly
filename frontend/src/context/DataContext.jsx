@@ -97,7 +97,7 @@ export function DataProvider({ children }) {
       if (doubt?.bestAnswerId === b.id) return 1
       return (b.likes?.length || 0) - (a.likes?.length || 0)
     }),
-    addDoubt: ({ title, body, subject, tags, image }) => {
+    addDoubt: ({ title, body, subject, tags, image, attachment }) => {
       if (!user) throw new Error('Please sign in to ask a doubt.')
       const doubt = {
         id: `d${Date.now()}`,
@@ -105,6 +105,7 @@ export function DataProvider({ children }) {
         authorId: user.id,
         createdAt: new Date().toISOString(),
         image: image || '',
+        attachment: attachment || null, // {type:'image'|'video'|'pdf', name, url}
         views: 0,
         bestAnswerId: null,
       }

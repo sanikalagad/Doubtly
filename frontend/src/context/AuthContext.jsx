@@ -7,6 +7,9 @@ const seedUsers = [
   { id: 'u1', name: 'Aarav Sharma', email: 'aarav@doubtly.com', password: 'password123', points: 42, role: 'student', avatar: 'A' },
   { id: 'u2', name: 'Maya Patel', email: 'maya@doubtly.com', password: 'password123', points: 68, role: 'student', avatar: 'M' },
   { id: 'u3', name: 'Rohan Das', email: 'rohan@doubtly.com', password: 'password123', points: 25, role: 'student', avatar: 'R' },
+  { id: 'u4', name: 'Mod Meera', email: 'moderator@doubtly.com', password: 'password123', points: 0, role: 'moderator', avatar: 'M' },
+  { id: 'u5', name: 'Admin Sam', email: 'admin@doubtly.com', password: 'password123', points: 0, role: 'admin', avatar: 'S' },
+  { id: 'u6', name: 'Finance Farah', email: 'finance@doubtly.com', password: 'password123', points: 0, role: 'finance_admin', avatar: 'F' },
 ]
 
 function loadUsers() {
@@ -15,7 +18,15 @@ function loadUsers() {
     localStorage.setItem('doubtly_users', JSON.stringify(seedUsers))
     return seedUsers
   }
-  try { return JSON.parse(raw) } catch { return seedUsers }
+  try {
+    const parsed = JSON.parse(raw)
+    // merge any missing seed users (by email) so demo roles exist
+    const emails = new Set(parsed.map((u) => u.email?.toLowerCase()))
+    const merged = [...parsed]
+    seedUsers.forEach((s) => { if (!emails.has(s.email.toLowerCase())) merged.push(s) })
+    if (merged.length !== parsed.length) localStorage.setItem('doubtly_users', JSON.stringify(merged))
+    return merged
+  } catch { return seedUsers }
 }
 function saveUsers(users) { localStorage.setItem('doubtly_users', JSON.stringify(users)) }
 
