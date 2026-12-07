@@ -17,9 +17,18 @@ function loadUsers() {
   }
   try { return JSON.parse(raw) } catch { return seedUsers }
 }
+function saveUsers(users) { localStorage.setItem('doubtly_users', JSON.stringify(users)) }
 
-function saveUsers(users) {
-  localStorage.setItem('doubtly_users', JSON.stringify(users))
+async function apiAuth(path, body) {
+  try {
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.message || 'Request failed')
+    return data
+  } catch (e) {
+    if (e.message && !e.message.includes('fetch') && !e.message.includes('Network')) throw e
+    return null // backend unavailable -> fallback to demo
+  }
 }
 
 export function AuthProvider({ children }) {
@@ -37,23 +46,36 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     user,
     users,
+    token: user?.token || null,
     isGuest: !user,
     login: async ({ email, password }) => {
+      // Try real backend first
+      const api = await apiAuth('/api/auth/login', { email, password })
+      if (api?.user && api?.token) {
+        const safe = { ...api.user, token: api.token, avatar: api.user.name?.charAt(0)?.toUpperCase() || 'U' }
+        setUser(safe)
+        return safe
+      }
+      // Demo fallback
       const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password)
       if (!found) throw new Error('Incorrect email or password. Try again or create an account.')
-      const safe = { ...found }
-      delete safe.password
+      const safe = { ...found }; delete safe.password
       setUser(safe)
       return safe
     },
     register: async ({ name, email, password }) => {
+      const api = await apiAuth('/api/auth/register', { name, email, password })
+      if (api?.user && api?.token) {
+        const safe = { ...api.user, token: api.token, avatar: name.trim().charAt(0).toUpperCase() || 'U' }
+        setUser(safe)
+        return safe
+      }
       if (users.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
         throw new Error('An account with this email already exists. Try signing in.')
       }
       const newUser = { id: `u${Date.now()}`, name, email, password, points: 0, role: 'student', avatar: name.trim().charAt(0).toUpperCase() || 'U' }
       setUsers((prev) => [...prev, newUser])
-      const safe = { ...newUser }
-      delete safe.password
+      const safe = { ...newUser }; delete safe.password
       setUser(safe)
       return safe
     },
@@ -74,3 +96,4 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
   return ctx
 }
+

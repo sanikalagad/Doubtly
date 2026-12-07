@@ -28,6 +28,7 @@ export default function AppLayout() {
             <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Home</NavLink>
             <NavLink to="/questions" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Doubts</NavLink>
             <NavLink to="/categories" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Subjects</NavLink>
+            <NavLink to="/study-groups" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Groups</NavLink>
             <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Leaderboard</NavLink>
             <NavLink to="/rewards" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Rewards</NavLink>
           </nav>
