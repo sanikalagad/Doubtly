@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext.jsx'
 import { useData } from '../../context/DataContext.jsx'
 import { getSocket } from '../../services/socket.js'
@@ -66,6 +66,7 @@ function CallModal({ call, onClose, onAccept, onReject, onEnd, localRef, remoteR
 
 export default function DoubtDetail() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const { user, token } = useAuth()
   const { getDoubt, getAnswersForDoubt, getUserById, addAnswer, toggleLike, markBestAnswer, incrementViews } = useData()
   const [answerText, setAnswerText] = useState('')
@@ -286,6 +287,31 @@ export default function DoubtDetail() {
     setNotice('Report submitted. A moderator will review it.')
   }
 
+  async function startLiveSession() {
+    setError(''); setNotice('')
+    if (!user) { setError('Please sign in to start a live doubt session.'); return }
+    const t = user?.token || token
+    // Try backend session (required for real screen sharing)
+    if (t) {
+      try {
+        const res = await fetch('/api/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ doubt_id: doubt.id, title: doubt.title }) })
+        const data = await res.json()
+        if (!res.ok) throw new Error(data.message || 'Could not create session')
+        navigate(`/sessions/${data.id}`)
+        return
+      } catch (e) {
+        setError(e.message || 'Could not create live session. Make sure backend is running.')
+        return
+      }
+    }
+    // Demo fallback (local only)
+    const sessions = JSON.parse(localStorage.getItem('doubtly_sessions') || '[]')
+    const session = { id: `s${Date.now()}`, doubtId: doubt.id, title: doubt.title, hostUserId: user.id, hostName: user.name, status: 'active', createdAt: new Date().toISOString(), participants: [{ userId: user.id, name: user.name, role: 'host' }] }
+    sessions.unshift(session)
+    localStorage.setItem('doubtly_sessions', JSON.stringify(sessions))
+    navigate(`/sessions/${session.id}`)
+  }
+
   return (
     <div>
       <Link to="/questions" className="back-link">← Back to doubts</Link>
@@ -324,13 +350,17 @@ export default function DoubtDetail() {
           </div>
         </div>
 
-        {user && !isOwner && (
-          <div style={{ marginTop: 18, paddingTop: 18, borderTop: '2px solid #eef2ff', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: '#475569' }}>Need quick help from {author?.name || 'the author'}?</span>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => startCall(doubt.authorId, author?.name, 'audio')}>Audio call</button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => startCall(doubt.authorId, author?.name, 'video')}>Video call</button>
-          </div>
-        )}
+        <div style={{ marginTop: 18, paddingTop: 18, borderTop: '2px solid #eef2ff', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <span style={{ fontSize: 14, fontWeight: 700, color: '#475569' }}>Need live help?</span>
+          {user && !isOwner && (
+            <>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => startCall(doubt.authorId, author?.name, 'audio')}>Audio call</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => startCall(doubt.authorId, author?.name, 'video')}>Video call</button>
+            </>
+          )}
+          {user && <button type="button" className="btn btn-primary btn-sm" onClick={startLiveSession}>Start Live Doubt Session</button>}
+          {!user && <Link to="/login" className="btn btn-secondary btn-sm">Sign in to collaborate</Link>}
+        </div>
       </article>
 
       <div className="grid-2">

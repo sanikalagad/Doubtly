@@ -17,6 +17,7 @@ import RewardsAdminPage from './pages/Rewards/RewardsAdmin.jsx'
 import StudyGroupsPage from './pages/StudyGroups/StudyGroups.jsx'
 import ModerationPage from './pages/Moderation/Moderation.jsx'
 import AdminPage from './pages/Admin/Admin.jsx'
+import LiveSessionPage from './pages/Sessions/LiveSession.jsx'
 
 function Protected({ children }) {
   const { user } = useAuth()
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/rewards/admin" element={<Protected><RewardsAdminPage /></Protected>} />
         <Route path="/moderation" element={<Protected><ModerationPage /></Protected>} />
         <Route path="/admin" element={<Protected><AdminPage /></Protected>} />
+        <Route path="/sessions/:id" element={<Protected><LiveSessionPage /></Protected>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
