@@ -1,5 +1,5 @@
-import React from 'react'
-import { NavLink, Outlet, Link } from 'react-router-dom'
+import React, { useEffect, useState } from 'react'
+import { NavLink, Outlet, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 
 function Brand() {
@@ -19,26 +19,52 @@ function Brand() {
 
 export default function AppLayout() {
   const { user, logout } = useAuth()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const location = useLocation()
+  useEffect(() => { setMenuOpen(false) }, [location.pathname])
+
+  const navItems = [
+    { to: '/', label: 'Home', end: true },
+    { to: '/questions', label: 'Doubts' },
+    { to: '/categories', label: 'Subjects' },
+    { to: '/study-groups', label: 'Groups' },
+    { to: '/leaderboard', label: 'Leaderboard' },
+    { to: '/rewards', label: 'Rewards' },
+    ...((user?.role === 'moderator' || user?.role === 'admin') ? [{ to: '/moderation', label: 'Moderation' }] : []),
+    ...(user?.role === 'admin' ? [{ to: '/admin', label: 'Admin' }] : []),
+    ...((user?.role === 'finance_admin' || user?.role === 'admin') ? [{ to: '/rewards/admin', label: 'Finance' }] : []),
+  ]
+
   return (
     <div className="app-shell">
       <header className="topbar">
         <div className="topbar-inner">
-          <Brand />
-          <nav className="nav-links" aria-label="Main navigation">
-            <NavLink to="/" end className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Home</NavLink>
-            <NavLink to="/questions" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Doubts</NavLink>
-            <NavLink to="/categories" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Subjects</NavLink>
-            <NavLink to="/study-groups" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Groups</NavLink>
-            <NavLink to="/leaderboard" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Leaderboard</NavLink>
-            <NavLink to="/rewards" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Rewards</NavLink>
-            {(user?.role === 'moderator' || user?.role === 'admin') && <NavLink to="/moderation" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Moderation</NavLink>}
-            {user?.role === 'admin' && <NavLink to="/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Admin</NavLink>}
-            {(user?.role === 'finance_admin' || user?.role === 'admin') && <NavLink to="/rewards/admin" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>Finance</NavLink>}
+          <div className="topbar-row">
+            <Brand />
+            <button
+              type="button"
+              className="menu-toggle"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="main-nav"
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
+            </button>
+          </div>
+
+          <nav id="main-nav" className={`nav-links ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
+            {navItems.map((item) => (
+              <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+                {item.label}
+              </NavLink>
+            ))}
           </nav>
-          <div className="nav-actions">
+
+          <div className={`nav-actions ${menuOpen ? 'is-open' : ''}`}>
             {user ? (
               <>
-                <Link to="/profile" className="nav-link" style={{ gap: 10 }}>
+                <Link to="/profile" className="nav-link nav-profile-link">
                   <span className="avatar" aria-hidden="true">{user.avatar || user.name?.charAt(0) || 'U'}</span>
                   <span>{user.name?.split(' ')[0]}</span>
                   <span className="pill pill-green">{user.points || 0} pts</span>

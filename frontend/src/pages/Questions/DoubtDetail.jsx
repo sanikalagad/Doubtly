@@ -30,7 +30,7 @@ function CallModal({ call, onClose, onAccept, onReject, onEnd, localRef, remoteR
           <span className="pill">{mode === 'video' ? 'Video' : 'Audio'}</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: mode === 'video' ? '1fr 1fr' : '1fr', gap: 16, marginBottom: 20 }}>
+        <div className="call-modal-grid" style={{ display: 'grid', gridTemplateColumns: mode === 'video' ? '1fr 1fr' : '1fr', gap: 16, marginBottom: 20 }}>
           <div style={{ background: '#0f172a', borderRadius: 16, minHeight: 220, overflow: 'hidden', position: 'relative', border: '2px solid #c7d2fe' }}>
             <video ref={remoteRef} autoPlay playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', minHeight: 220, display: mode === 'video' ? 'block' : 'none' }} />
             {mode === 'audio' && <div style={{ color: '#fff', display: 'grid', placeItems: 'center', minHeight: 220, fontWeight: 700 }}>Audio call in progress</div>}
