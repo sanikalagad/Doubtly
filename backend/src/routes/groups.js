@@ -1,4 +1,4 @@
-import { Router } from 'express'
+﻿import { Router } from 'express'
 import { query } from '../db.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -9,7 +9,7 @@ router.get('/', async (_req, res, next) => {
   try {
     const groups = await query(
       `SELECT g.*, u.name AS admin_name,
-        (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = g.id) AS member_count
+        (SELECT COUNT(*)::int FROM group_members gm WHERE gm.group_id = g.id) AS member_count
        FROM study_groups g JOIN users u ON u.id = g.admin_id ORDER BY g.created_at DESC`)
     res.json({ groups })
   } catch (err) { next(err) }
@@ -144,3 +144,4 @@ router.delete('/:id/messages/:messageId', requireAuth, async (req, res, next) =>
 })
 
 export default router
+

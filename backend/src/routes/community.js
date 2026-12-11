@@ -1,4 +1,4 @@
-import { Router } from 'express'
+﻿import { Router } from 'express'
 import { query } from '../db.js'
 import { requireAuth, optionalAuth } from '../middleware/auth.js'
 
@@ -11,14 +11,14 @@ router.get('/posts', optionalAuth, async (req, res, next) => {
     const params = []
     let where = 'WHERE 1=1'
     if (topic && topic !== 'All') { where += ' AND p.topic = ?'; params.push(topic) }
-    if (q) { where += ' AND (p.title LIKE ? OR p.body LIKE ?)'; params.push(`%${q}%`, `%${q}%`) }
+    if (q) { where += ' AND (p.title ILIKE ? OR p.body ILIKE ?)'; params.push(`%${q}%`, `%${q}%`) }
     const order = sort === 'oldest' ? 'ASC' : 'DESC'
     const lim = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 50)
     const off = Math.max(parseInt(offset, 10) || 0, 0)
     const rows = await query(
       `SELECT p.*, u.name AS author_name,
-        (SELECT COUNT(*) FROM community_likes cl WHERE cl.post_id = p.id) AS like_count,
-        (SELECT COUNT(*) FROM community_comments cc WHERE cc.post_id = p.id) AS comment_count
+        (SELECT COUNT(*)::int FROM community_likes cl WHERE cl.post_id = p.id) AS like_count,
+        (SELECT COUNT(*)::int FROM community_comments cc WHERE cc.post_id = p.id) AS comment_count
        FROM community_posts p JOIN users u ON u.id = p.user_id
        ${where} ORDER BY p.created_at ${order} LIMIT ${lim} OFFSET ${off}`, params)
     res.json({ posts: rows })
@@ -38,7 +38,7 @@ router.post('/posts', requireAuth, async (req, res, next) => {
 router.get('/posts/:id', optionalAuth, async (req, res, next) => {
   try {
     const posts = await query(`SELECT p.*, u.name AS author_name,
-      (SELECT COUNT(*) FROM community_likes cl WHERE cl.post_id = p.id) AS like_count
+      (SELECT COUNT(*)::int FROM community_likes cl WHERE cl.post_id = p.id) AS like_count
       FROM community_posts p JOIN users u ON u.id = p.user_id WHERE p.id = ?`, [req.params.id])
     if (!posts[0]) return res.status(404).json({ message: 'Post not found.' })
     const comments = await query(`SELECT c.*, u.name AS author_name FROM community_comments c
@@ -81,3 +81,4 @@ router.delete('/comments/:id', requireAuth, async (req, res, next) => {
 })
 
 export default router
+
